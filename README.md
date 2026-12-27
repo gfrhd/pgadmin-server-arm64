@@ -21,13 +21,27 @@ missing:
 
 ## Install
 
-    URL=https://github.com/gfrhd/pgadmin-server-arm64/releases/download/trixie
-    sudo curl -fsSL "$URL/pgadmin-arm64.gpg" -o /etc/apt/keyrings/pgadmin-arm64.gpg
-    printf 'Types: deb\nURIs: %s/\nSuites: ./\nArchitectures: arm64\nSigned-By: /etc/apt/keyrings/pgadmin-arm64.gpg\n' "$URL" |
-      sudo tee /etc/apt/sources.list.d/pgadmin-arm64.sources
-    sudo apt update
-    sudo apt install pgadmin4-gunicorn
-    sudo pgadmin4-setup
+Add the repository:
+
+```sh
+URL=https://github.com/gfrhd/pgadmin-server-arm64/releases/download/trixie &&
+sudo curl -fsSL "$URL/pgadmin-arm64.gpg" -o /etc/apt/keyrings/pgadmin-arm64.gpg &&
+printf 'Types: deb\nURIs: %s/\nSuites: ./\nArchitectures: arm64\nSigned-By: /etc/apt/keyrings/pgadmin-arm64.gpg\n' "$URL" |
+  sudo tee /etc/apt/sources.list.d/pgadmin-arm64.sources &&
+sudo apt update
+```
+
+Install the packages:
+
+```sh
+sudo apt install pgadmin4-gunicorn
+```
+
+Create the login and start the service:
+
+```sh
+sudo pgadmin4-setup
+```
 
 `pgadmin4-setup` asks for the e-mail address and password of the pgAdmin login.
 pgAdmin then runs on `http://127.0.0.1:5050`, reachable from this machine only.
