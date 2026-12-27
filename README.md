@@ -70,6 +70,13 @@ Enable it:
 With plain HTTP the password crosses the network unencrypted. Set up TLS if
 you do not trust the network.
 
+## Apache
+
+If you prefer Apache, install the official `pgadmin4-web` package instead of
+`pgadmin4-gunicorn`. It is architecture independent and works with the
+`pgadmin4-server` from this repository. Add the official repository as well
+and follow the [official documentation](https://www.pgadmin.org/download/pgadmin-4-apt/).
+
 ## How it is built
 
 pgAdmin is platform independent except for some Python modules. A daily GitHub
