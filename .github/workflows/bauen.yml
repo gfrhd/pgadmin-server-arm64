@@ -36,7 +36,7 @@ jobs:
           test -n "$version"
           have=$(gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null || true)
           build=true
-          if [ "$FORCE" != true ] && grep -q "^pgadmin4-server_${version}-" <<<"$have" &&
+          if [ "$FORCE" != true ] && grep -q "^pgadmin4-server_${version}[-_]" <<<"$have" &&
              grep -qx InRelease <<<"$have"; then build=false; fi
           echo "upstream $version, build=$build"
           echo "build=$build" >> "$GITHUB_OUTPUT"
