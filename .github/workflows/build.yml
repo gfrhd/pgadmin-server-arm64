@@ -35,7 +35,7 @@ jobs:
           version=$(curl -fsS "$base/dists/pgadmin4/main/binary-amd64/Packages" |
             awk '/^Package:/{p=$2} /^Version:/&&p=="pgadmin4-server"{print $2}' | sort -V | tail -1)
           test -n "$version"
-          addon=$(awk '/^Version:/{print $2}' paket-gunicorn/DEBIAN/control)
+          addon=$(awk '/^Version:/{print $2}' gunicorn-package/DEBIAN/control)
           have=$(gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null || true)
           build=true
           if [ "$FORCE" != true ] && grep -q "^pgadmin4-server_${version}[-_]" <<<"$have" &&
@@ -74,13 +74,13 @@ jobs:
           # compile the C extensions (gssapi, psycopg) on all cores
           printf '[build_ext]\nparallel=4\n' > /tmp/build.cfg
           export DIST_EXTRA_CONFIG=/tmp/build.cfg
-          ./bauen.sh in/pgadmin4-server_*_amd64.deb repo
+          ./build.sh in/pgadmin4-server_*_amd64.deb repo
       - name: Package for gunicorn
         shell: bash
         run: |
           set -euo pipefail
-          chmod -R u+rwX,go+rX,go-w paket-gunicorn
-          fakeroot dpkg-deb --build paket-gunicorn repo
+          chmod -R u+rwX,go+rX,go-w gunicorn-package
+          fakeroot dpkg-deb --build gunicorn-package repo
           ls -l repo
       - name: Install test
         shell: bash

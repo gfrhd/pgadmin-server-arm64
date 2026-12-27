@@ -2,7 +2,7 @@
 """Replace the x86-64 Python modules in an unpacked pgadmin4-server package
 with the same versions built for the machine this runs on.
 
-usage: umpacken.py PACKAGE_ROOT STAGING_DIR
+usage: replace-native-modules.py PACKAGE_ROOT STAGING_DIR
 PIP may name the pip command (default: "python3 -m pip").
 """
 import csv, os, pathlib, re, shlex, shutil, subprocess, sys

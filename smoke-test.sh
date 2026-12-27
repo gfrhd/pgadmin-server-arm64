@@ -1,6 +1,6 @@
 #!/bin/bash
 # Starts pgAdmin from an unpacked package root and requests the login page.
-# usage: testen.sh PACKAGE_ROOT
+# usage: smoke-test.sh PACKAGE_ROOT
 set -euo pipefail
 app=$(realpath "$1")/usr/pgadmin4
 t=$(mktemp -d); pid=
