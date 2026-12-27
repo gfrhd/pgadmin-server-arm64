@@ -7,7 +7,17 @@ This repository provides it for arm64, for example for a Raspberry Pi running
 | Package | Content |
 |---|---|
 | `pgadmin4-server` | pgAdmin itself, including the web interface |
-| `pgadmin4-gunicorn` | runs pgAdmin as a systemd service, for use behind nginx or another reverse proxy |
+| `pgadmin4-gunicorn` | user and systemd service that run it, without Apache |
+
+Like the official package, `pgadmin4-server` only installs the program files.
+It creates neither a user nor a service. `pgadmin4-gunicorn` adds what is
+missing:
+
+- creates the system user `pgadmin`
+- installs and enables the systemd service `pgadmin4`, which runs pgAdmin
+  under gunicorn on `127.0.0.1:5050`
+- provides `pgadmin4-setup`, which creates the pgAdmin login
+- restarts the service whenever `pgadmin4-server` is upgraded
 
 ## Install
 
@@ -21,10 +31,44 @@ This repository provides it for arm64, for example for a Raspberry Pi running
 
 `pgadmin4-setup` asks for the e-mail address and password of the pgAdmin login.
 pgAdmin then runs on `http://127.0.0.1:5050`, reachable from this machine only.
-To open it to your network, see [NGINX.md](NGINX.md).
+To open it to your network, put [nginx](#nginx) in front of it.
 
-New versions arrive through `sudo apt update && sudo apt upgrade`. The service
-is restarted automatically.
+New versions arrive through `sudo apt update && sudo apt upgrade`.
+
+## nginx
+
+Create `/etc/nginx/sites-available/pgadmin.conf` and adjust the host name and
+network. The example is also installed as
+`/usr/share/doc/pgadmin4-gunicorn/nginx.conf`.
+
+```nginx
+server {
+    listen        80;
+    server_name   pgadmin.example.lan;
+
+    # local network only
+    allow 192.168.1.0/24;
+    allow 127.0.0.1;
+    deny  all;
+
+    client_max_body_size 100m;
+
+    location / {
+        proxy_pass         http://127.0.0.1:5050;
+        proxy_set_header   Host $host;
+        proxy_set_header   X-Forwarded-For $remote_addr;
+        proxy_set_header   X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+Enable it:
+
+    sudo ln -s ../sites-available/pgadmin.conf /etc/nginx/sites-enabled/
+    sudo nginx -t && sudo systemctl reload nginx
+
+With plain HTTP the password crosses the network unencrypted. Set up TLS if
+you do not trust the network.
 
 ## How it is built
 
