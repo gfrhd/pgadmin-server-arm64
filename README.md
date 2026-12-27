@@ -12,23 +12,18 @@ amd64-Module beschreibt. `pgadmin4-web` kommt unverändert aus dem offiziellen
 Repository. Kein offizielles Paket des pgAdmin-Projekts: Fehler, die nur
 hier auftreten, bitte in diesem Repository melden.
 
-## Einrichten (einmalig)
+## Pakete
 
-1. Dieses Verzeichnis in ein **öffentliches** GitHub-Repository pushen.
-2. Signaturschlüssel erzeugen und die Ausgabe als Actions-Secret
-   `GPG_PRIVATE_KEY` speichern (Settings > Secrets and variables > Actions):
+| Paket | Woher | Inhalt |
+|---|---|---|
+| `pgadmin4-server` | dieses Repository | pgAdmin selbst, für arm64 umgebaut |
+| `pgadmin4-gunicorn` | dieses Repository | Dienst ohne Apache, z. B. hinter nginx |
+| `pgadmin4-web` | offizielles Repository | Einbindung in Apache |
 
-       gpg --batch --passphrase '' --quick-gen-key 'pgadmin-arm64 apt' ed25519 sign never
-       gpg --armor --export-secret-keys 'pgadmin-arm64 apt'
-
-3. Actions > "pgAdmin arm64" > Run workflow. Danach prüft er täglich auf
-   neue Versionen. GitHub schaltet Zeitpläne nach 60 Tagen ohne
-   Repository-Aktivität ab, dann unter Actions wieder einschalten.
+`pgadmin4-desktop` und das Metapaket `pgadmin4` gibt es für arm64 nicht.
+Das offizielle Repository wird nur für `pgadmin4-web` gebraucht.
 
 ## Installieren
-
-Das [offizielle pgAdmin-Repository](https://www.pgadmin.org/download/pgadmin-4-apt/)
-muss eingerichtet sein.
 
     URL=https://github.com/gfrhd/pgadmin-server-arm64/releases/download/trixie
     sudo curl -fsSL "$URL/pgadmin-arm64.gpg" -o /etc/apt/keyrings/pgadmin-arm64.gpg
@@ -38,7 +33,8 @@ muss eingerichtet sein.
 
 Danach eine der beiden Varianten:
 
-- **Mit Apache**, wie in der offiziellen Anleitung:
+- **Mit Apache**, dafür zusätzlich das
+  [offizielle Repository](https://www.pgadmin.org/download/pgadmin-4-apt/) einrichten:
 
       sudo apt install pgadmin4-web
       sudo /usr/pgadmin4/bin/setup-web.sh
@@ -51,3 +47,16 @@ Danach eine der beiden Varianten:
   Beispiel für nginx: [NGINX.md](NGINX.md).
 
 Neue Versionen kommen über `sudo apt update && sudo apt upgrade`.
+
+## Eigene Kopie betreiben
+
+1. Dieses Verzeichnis in ein **öffentliches** GitHub-Repository pushen.
+2. Signaturschlüssel erzeugen und die Ausgabe als Actions-Secret
+   `GPG_PRIVATE_KEY` speichern (Settings > Secrets and variables > Actions):
+
+       gpg --batch --passphrase '' --quick-gen-key 'pgadmin-arm64 apt' ed25519 sign never
+       gpg --armor --export-secret-keys 'pgadmin-arm64 apt'
+
+3. Actions > "pgAdmin arm64" > Run workflow. Danach prüft er täglich auf
+   neue Versionen. GitHub schaltet Zeitpläne nach 60 Tagen ohne
+   Repository-Aktivität ab, dann unter Actions wieder einschalten.
