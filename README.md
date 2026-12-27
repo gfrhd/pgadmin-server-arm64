@@ -100,8 +100,8 @@ versions for arm64. The result is tested, signed and published in the
 [`trixie` release](https://github.com/gfrhd/pgadmin-server-arm64/releases/tag/trixie).
 
 pgAdmin itself is not modified. The only other differences are the
-`Architecture` field and the removed SBOM file, which describes the amd64
-modules.
+`Architecture` field, an added `Installed-Size` field and the removed SBOM
+file, which describes the amd64 modules.
 
 This is not a package of the pgAdmin project. Please report problems that
 only occur here in this repository.

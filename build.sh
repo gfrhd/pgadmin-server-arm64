@@ -15,6 +15,7 @@ find "$work/root" -name __pycache__ -type d -prune -exec rm -rf {} +
 chmod -R u+rwX,go+rX,go-w "$work/root"
 
 "$here/smoke-test.sh" "$work/root"
+"$here/set-installed-size.sh" "$work/root"
 
 name=$(basename "$deb"); name=${name/_amd64.deb/_$arch.deb}
 fakeroot dpkg-deb -Zxz -z6 --build "$work/root" "$out/$name"

@@ -80,6 +80,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod -R u+rwX,go+rX,go-w gunicorn-package
+          ./set-installed-size.sh gunicorn-package
           fakeroot dpkg-deb --build gunicorn-package repo
           ls -l repo
       - name: Install test
