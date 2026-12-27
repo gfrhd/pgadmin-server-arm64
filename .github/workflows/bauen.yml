@@ -1,0 +1,115 @@
+name: pgAdmin arm64
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Rebuild even if this version is already published
+        type: boolean
+        default: false
+  schedule:
+    - cron: '23 4 * * *'
+
+permissions:
+  contents: write
+
+concurrency: apt
+
+env:
+  TAG: trixie
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04-arm
+    outputs:
+      build: ${{ steps.c.outputs.build }}
+    steps:
+      - id: c
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          base=https://ftp.postgresql.org/pub/pgadmin/pgadmin4/apt/trixie
+          version=$(curl -fsS "$base/dists/pgadmin4/main/binary-amd64/Packages" |
+            awk '/^Package:/{p=$2} /^Version:/&&p=="pgadmin4-server"{print $2}' | sort -V | tail -1)
+          test -n "$version"
+          have=$(gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null || true)
+          build=true
+          if [ "$FORCE" != true ] && grep -q "^pgadmin4-server_${version}-" <<<"$have" &&
+             grep -qx InRelease <<<"$have"; then build=false; fi
+          echo "upstream $version, build=$build"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    runs-on: ubuntu-24.04-arm
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tools and the official pgAdmin repository
+        run: |
+          set -eu
+          dpkg --add-architecture amd64
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl gpg gh fakeroot \
+            apt-utils gcc libc6-dev python3-dev python3-pip python3-dbus libpq-dev libkrb5-dev
+          curl -fsS https://www.pgadmin.org/static/packages_pgadmin_org.pub |
+            gpg --dearmor -o /usr/share/keyrings/pgadmin.gpg
+          echo "deb [arch=amd64 signed-by=/usr/share/keyrings/pgadmin.gpg] https://ftp.postgresql.org/pub/pgadmin/pgadmin4/apt/trixie pgadmin4 main" \
+            > /etc/apt/sources.list.d/pgadmin4.list
+          apt-get update
+      - name: Build and test
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p in repo
+          chmod 777 in
+          # apt checks the signature chain of the original package
+          (cd in && apt-get download pgadmin4-server:amd64)
+          # compile the C extensions (gssapi, psycopg) on all cores
+          printf '[build_ext]\nparallel=4\n' > /tmp/build.cfg
+          export DIST_EXTRA_CONFIG=/tmp/build.cfg
+          ./bauen.sh in/pgadmin4-server_*_amd64.deb repo
+      - name: Install test
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get install -y ./repo/*.deb
+          /usr/pgadmin4/venv/bin/python3 -c 'import psycopg, gssapi, cryptography'
+          # standard setup: official pgadmin4-web package with Apache
+          apt-get install -y pgadmin4-web
+          export PGADMIN_SETUP_EMAIL=test@example.com PGADMIN_SETUP_PASSWORD=$RANDOM$RANDOM$RANDOM
+          /usr/pgadmin4/bin/setup-web.sh --yes
+          apachectl start
+          curl -fsSL --retry 10 --retry-all-errors http://127.0.0.1/pgadmin4/login | grep -i '<title>pgAdmin'
+      - name: Sign
+        shell: bash
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$GPG_PRIVATE_KEY" || { echo "secret GPG_PRIVATE_KEY is missing"; exit 1; }
+          gpg --batch --import <<<"$GPG_PRIVATE_KEY"
+          cd repo
+          apt-ftparchive packages . > Packages
+          gzip -9kn Packages
+          apt-ftparchive -o APT::FTPArchive::Release::Origin=pgadmin-arm64 \
+            -o APT::FTPArchive::Release::Label=pgadmin-arm64 \
+            -o APT::FTPArchive::Release::Architectures=arm64 release . > /tmp/Release
+          mv /tmp/Release Release
+          gpg --batch --yes --clearsign -o InRelease Release
+          gpg --batch --export > pgadmin-arm64.gpg
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --title "apt repository (trixie, arm64)" \
+              --notes "Unofficial arm64 build of pgadmin4-server. See README."
+          # package first, index last, so the index never names a missing file
+          gh release upload "$TAG" --clobber repo/*.deb repo/pgadmin-arm64.gpg
+          gh release upload "$TAG" --clobber repo/Packages repo/Packages.gz repo/Release repo/InRelease
