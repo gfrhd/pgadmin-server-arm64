@@ -4,19 +4,16 @@ Apache wird nur von `pgadmin4-web` mitgebracht. `pgadmin4-server` enthält
 bereits die komplette Weboberfläche und läuft auch unter gunicorn. nginx
 reicht die Anfragen weiter.
 
-## 1. Pakete und Benutzer
+## 1. Installieren
 
     sudo apt install pgadmin4-server python3-gunicorn
-    sudo adduser --system --group --home /var/lib/pgadmin --no-create-home pgadmin
-    sudo install -d -o pgadmin -g pgadmin -m 700 /var/lib/pgadmin
-    sudo install -d -o pgadmin -g pgadmin -m 750 /var/log/pgadmin
+    sudo adduser --system --group pgadmin
 
 ## 2. Datenbank anlegen
 
 Fragt nach E-Mail und Passwort für die Anmeldung an pgAdmin:
 
-    cd /usr/pgadmin4/web
-    sudo -u pgadmin env PYTHONDONTWRITEBYTECODE=1 /usr/pgadmin4/venv/bin/python3 setup.py setup-db
+    sudo /usr/pgadmin4/venv/bin/python3 /usr/pgadmin4/web/setup.py setup-db
 
 ## 3. Dienst
 
@@ -24,25 +21,18 @@ Fragt nach E-Mail und Passwort für die Anmeldung an pgAdmin:
 
 ```ini
 [Unit]
-Description=pgAdmin 4 (gunicorn)
+Description=pgAdmin 4
 After=network.target
 
 [Service]
 User=pgadmin
-Group=pgadmin
-Environment=PYTHONDONTWRITEBYTECODE=1
 WorkingDirectory=/usr/pgadmin4/web
 # genau ein Worker: pgAdmin hält Verbindungen im Prozess
-ExecStart=/usr/pgadmin4/venv/bin/python3 -m gunicorn --bind 127.0.0.1:5050 --workers 1 --threads 25 --timeout 120 pgAdmin4:app
+ExecStart=/usr/pgadmin4/venv/bin/python3 -m gunicorn --bind 127.0.0.1:5050 --workers 1 --threads 25 pgAdmin4:app
 StateDirectory=pgadmin
 StateDirectoryMode=0700
 LogsDirectory=pgadmin
-LogsDirectoryMode=0750
 Restart=on-failure
-NoNewPrivileges=yes
-ProtectSystem=strict
-ProtectHome=yes
-PrivateTmp=yes
 
 [Install]
 WantedBy=multi-user.target
@@ -50,6 +40,9 @@ WantedBy=multi-user.target
 
     sudo systemctl daemon-reload
     sudo systemctl enable --now pgadmin
+
+`StateDirectory` und `LogsDirectory` übergeben die in Schritt 2 angelegten
+Verzeichnisse an den Benutzer `pgadmin`.
 
 pgAdmin ist jetzt nur lokal auf Port 5050 erreichbar.
 
@@ -71,12 +64,9 @@ server {
 
     location / {
         proxy_pass         http://127.0.0.1:5050;
-        proxy_http_version 1.1;
         proxy_set_header   Host $host;
         proxy_set_header   X-Forwarded-For $remote_addr;
         proxy_set_header   X-Forwarded-Proto $scheme;
-        proxy_read_timeout 300s;
-        proxy_buffering    off;
     }
 }
 ```
