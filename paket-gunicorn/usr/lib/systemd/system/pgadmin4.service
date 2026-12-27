@@ -1,0 +1,17 @@
+[Unit]
+Description=pgAdmin 4
+After=network.target
+ConditionPathExists=/var/lib/pgadmin/pgadmin4.db
+
+[Service]
+User=pgadmin
+WorkingDirectory=/usr/pgadmin4/web
+# exactly one worker: pgAdmin keeps its connections inside the process
+ExecStart=/usr/pgadmin4/venv/bin/python3 -m gunicorn --bind 127.0.0.1:5050 --workers 1 --threads 25 pgAdmin4:app
+StateDirectory=pgadmin
+StateDirectoryMode=0700
+LogsDirectory=pgadmin
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

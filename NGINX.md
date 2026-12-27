@@ -1,52 +1,19 @@
 # pgAdmin hinter nginx, ohne Apache
 
-Apache wird nur von `pgadmin4-web` mitgebracht. `pgadmin4-server` enthält
-bereits die komplette Weboberfläche und läuft auch unter gunicorn. nginx
-reicht die Anfragen weiter.
+Das Zusatzpaket `pgadmin4-gunicorn` aus diesem Repository ersetzt
+`pgadmin4-web`. Es legt den Benutzer `pgadmin` und den Dienst `pgadmin4` an
+und startet ihn nach jedem Update von `pgadmin4-server` neu.
+`pgadmin4-server` selbst bleibt unverändert.
 
 ## 1. Installieren
 
-    sudo apt install pgadmin4-server python3-gunicorn
-    sudo adduser --system --group pgadmin
+    sudo apt install pgadmin4-gunicorn
+    sudo pgadmin4-setup
 
-## 2. Datenbank anlegen
+`pgadmin4-setup` fragt nach E-Mail und Passwort für die Anmeldung an pgAdmin.
+Danach läuft pgAdmin, nur lokal erreichbar, auf Port 5050.
 
-Fragt nach E-Mail und Passwort für die Anmeldung an pgAdmin:
-
-    sudo /usr/pgadmin4/venv/bin/python3 /usr/pgadmin4/web/setup.py setup-db
-
-## 3. Dienst
-
-`/etc/systemd/system/pgadmin.service`:
-
-```ini
-[Unit]
-Description=pgAdmin 4
-After=network.target
-
-[Service]
-User=pgadmin
-WorkingDirectory=/usr/pgadmin4/web
-# genau ein Worker: pgAdmin hält Verbindungen im Prozess
-ExecStart=/usr/pgadmin4/venv/bin/python3 -m gunicorn --bind 127.0.0.1:5050 --workers 1 --threads 25 pgAdmin4:app
-StateDirectory=pgadmin
-StateDirectoryMode=0700
-LogsDirectory=pgadmin
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
-```
-
-    sudo systemctl daemon-reload
-    sudo systemctl enable --now pgadmin
-
-`StateDirectory` und `LogsDirectory` übergeben die in Schritt 2 angelegten
-Verzeichnisse an den Benutzer `pgadmin`.
-
-pgAdmin ist jetzt nur lokal auf Port 5050 erreichbar.
-
-## 4. nginx
+## 2. nginx
 
 `/etc/nginx/sites-available/pgadmin.conf`, Name und Netz anpassen:
 
@@ -76,7 +43,3 @@ server {
 
 Über HTTP geht das Passwort unverschlüsselt durchs Netz. Außerhalb eines
 vertrauenswürdigen Netzes TLS einrichten.
-
-## Nach einem Update
-
-    sudo systemctl restart pgadmin

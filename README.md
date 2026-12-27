@@ -43,7 +43,11 @@ Danach eine der beiden Varianten:
       sudo apt install pgadmin4-web
       sudo /usr/pgadmin4/bin/setup-web.sh
 
-- **Mit nginx, ohne Apache:** nur `pgadmin4-server` installieren,
-  siehe [NGINX.md](NGINX.md).
+- **Mit nginx, ohne Apache:**
+
+      sudo apt install pgadmin4-gunicorn
+      sudo pgadmin4-setup
+
+  Beispiel für nginx: [NGINX.md](NGINX.md).
 
 Neue Versionen kommen über `sudo apt update && sudo apt upgrade`.

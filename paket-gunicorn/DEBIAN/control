@@ -1,0 +1,14 @@
+Package: pgadmin4-gunicorn
+Version: 1.0
+Architecture: all
+Section: database
+Priority: optional
+Depends: pgadmin4-server, python3-gunicorn, adduser, init-system-helpers
+Suggests: nginx
+Conflicts: pgadmin4-web
+Maintainer: gfrhd <107880273+gfrhd@users.noreply.github.com>
+Homepage: https://github.com/gfrhd/pgadmin-server-arm64
+Description: pgAdmin 4 web service without Apache (unofficial)
+ Runs the web interface contained in pgadmin4-server as a systemd service
+ under gunicorn, listening on 127.0.0.1:5050 only, for use behind a reverse
+ proxy such as nginx. The service restarts when pgadmin4-server is upgraded.

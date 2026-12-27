@@ -1,0 +1,21 @@
+#!/bin/sh
+set -e
+case "$1" in
+  configure)
+    getent passwd pgadmin >/dev/null || adduser --quiet --system --group pgadmin
+    deb-systemd-helper enable pgadmin4.service >/dev/null || true
+    if [ -d /run/systemd/system ]; then
+      systemctl daemon-reload || true
+      # does nothing until pgadmin4-setup has created the database
+      deb-systemd-invoke restart pgadmin4.service >/dev/null || true
+    fi
+    if [ ! -e /var/lib/pgadmin/pgadmin4.db ]; then
+      echo "Run 'sudo pgadmin4-setup' to create the pgAdmin login and start the service."
+    fi
+    ;;
+  triggered)
+    if [ -d /run/systemd/system ]; then
+      deb-systemd-invoke try-restart pgadmin4.service >/dev/null || true
+    fi
+    ;;
+esac

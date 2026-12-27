@@ -1,0 +1,11 @@
+#!/bin/sh
+# Creates the pgAdmin database (asks for e-mail and password) and starts the service.
+set -e
+[ "$(id -u)" -eq 0 ] || { echo "Please run as root." >&2; exit 1; }
+systemctl stop pgadmin4.service
+/usr/pgadmin4/venv/bin/python3 /usr/pgadmin4/web/setup.py setup-db
+mkdir -p /var/lib/pgadmin /var/log/pgadmin
+chown -R pgadmin: /var/lib/pgadmin /var/log/pgadmin
+systemctl start pgadmin4.service
+echo "pgAdmin is running on http://127.0.0.1:5050"
+echo "nginx example: /usr/share/doc/pgadmin4-gunicorn/nginx.conf"
